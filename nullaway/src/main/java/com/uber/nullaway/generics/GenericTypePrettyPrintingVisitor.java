@@ -150,13 +150,21 @@ final class GenericTypePrettyPrintingVisitor
     return null;
   }
 
-  /** Prints non-null projections on variables, where omitting the qualifier changes the type. */
+  /**
+   * Prints nullable projections on types and non-null projections on variables, where omitting the
+   * qualifier changes the type.
+   */
   private void appendNullness(Type t, StringBuilder sb) {
-    if (config != null
-        && t instanceof Type.TypeVar
-        && !(t instanceof Type.CapturedType)
-        && GenericsUtils.isAnnotatedAsNonNull(t, config)) {
-      sb.append("@NonNull ");
+    if (config != null) {
+      if (t instanceof Type.TypeVar
+          && !(t instanceof Type.CapturedType)
+          && GenericsUtils.isAnnotatedAsNonNull(t, config)) {
+        sb.append("@NonNull ");
+        return;
+      }
+      if (GenericsUtils.isAnnotatedAsNullable(t, config)) {
+        sb.append("@Nullable ");
+      }
       return;
     }
     for (Attribute.TypeCompound compound : t.getAnnotationMirrors()) {

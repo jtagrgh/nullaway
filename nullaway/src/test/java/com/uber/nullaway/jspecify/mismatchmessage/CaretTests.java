@@ -342,15 +342,17 @@ public class CaretTests extends MismatchMessageTestBase {
             target: Map<? extends Object, String>
                                   ^^^^^^
         """;
+    String withNullableValue =
+        """
+        incompatible nullability in wildcard upper bound for K of Map: source has @Nullable Object where target requires Object
+            source: Map<?, @Nullable String>
+                        ^ implicit upper bound: @Nullable Object (from K of Map)
+            target: Map<? extends Object, @Nullable String>
+                                  ^^^^^^
+        """;
     Map.of(
             "NULLABLE_WITH_A_VALUE",
-            """
-            incompatible nullability in wildcard upper bound for K of Map: source has @Nullable Object where target requires Object
-                source: Map<?, @Nullable String>
-                            ^ implicit upper bound: @Nullable Object (from K of Map)
-                target: Map<? extends Object, @Nullable String>
-                                      ^^^^^^
-            """,
+            withNullableValue,
             "ANNOTATED_WILDCARD",
             withoutAnnotation,
             "NULLABLE_WILDCARD",
@@ -366,7 +368,15 @@ public class CaretTests extends MismatchMessageTestBase {
                                       ^^^^^^
             """,
             "CUSTOM_NULLABLE",
-            withoutAnnotation)
+            withNullableValue,
+            "CUSTOM_NULLABLE_MISMATCH",
+            """
+            incompatible nullability in type argument for E of List: source has @Nullable String where target requires String
+                source: List<@Nullable String>
+                             ^^^^^^^^^^^^^^^^
+                target: List<String>
+                             ^^^^^^
+            """)
         .forEach((key, expected) -> helper.expectErrorMessage(key, messageIs(expected)));
     helper
         .addSourceLines(
@@ -381,6 +391,11 @@ public class CaretTests extends MismatchMessageTestBase {
                 void customNullable(Map<?, @CanBeNull String> custom) {
                   // BUG: Diagnostic matches: CUSTOM_NULLABLE
                   takeCustom(custom);
+                }
+                static void takeStrings(List<String> strings) {}
+                void customNullableMismatch(List<@CanBeNull String> strings) {
+                  // BUG: Diagnostic matches: CUSTOM_NULLABLE_MISMATCH
+                  takeStrings(strings);
                 }
                 static void take(Map<? extends Object, String> m) {}
                 static void takeArrays(Map<? extends Object, @Tainted String[]> m) {}
